@@ -1,0 +1,5 @@
+@echo off
+title ezTrack v1.0 Beta - Plugin Installer
+set "EZ_SRC=%~dp0mods"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$src=$env:EZ_SRC; $found=@('C:\vodka-win64','D:\vodka-win64','E:\vodka-win64','C:\larp\bin','D:\larp\bin') | Where-Object { (Test-Path (Join-Path $_ 'vodka.exe')) -or (Test-Path (Join-Path $_ 'larp.exe')) } | Select-Object -First 1; if(-not $found){ Add-Type -AssemblyName System.Windows.Forms; $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description='Select your Larp, Vodka, or compatible build folder'; if($d.ShowDialog() -eq 'OK'){ $found=$d.SelectedPath } }; if($found){ $dst=Join-Path $found 'mods'; New-Item -ItemType Directory -Force $dst | Out-Null; @('TrackIR_GTAVI.asi','TrackIR_GTAVI.ini','ezTrack_GTAVI.asi','ezTrack_GTAVI.ini') | ForEach-Object { Remove-Item (Join-Path $dst $_) -Force -ErrorAction SilentlyContinue }; Copy-Item (Join-Path $src '*') $dst -Force; Write-Host ('Installed ezTrack_Plugin into: ' + $dst) -ForegroundColor Green } else { Write-Host 'Installation cancelled.' -ForegroundColor Yellow }"
+pause
