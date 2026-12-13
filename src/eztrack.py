@@ -13,6 +13,8 @@ import numpy as np
 import mediapipe as mp
 import customtkinter as ctk
 from PIL import Image
+import reflex2_toggle
+import ez_updater
 
 BaseOptions = mp.tasks.BaseOptions
 FaceLandmarker = mp.tasks.vision.FaceLandmarker
@@ -32,7 +34,7 @@ C_TRACK_OFF = "#3A3834"
 C_DANGER    = "#C94A4A"
 C_DANGER_HI = "#DC5C5C"
 
-APP_VERSION = "v1.0 Beta"
+APP_VERSION = "v1.1 Beta"
 
 def app_dir():
     if getattr(sys, "frozen", False):
@@ -462,6 +464,9 @@ class EzTrackApp(ctk.CTk):
         left_h.pack(side="left", padx=14, pady=8)
         ctk.CTkLabel(left_h, text="\u2726", text_color=C_ACCENT, font=("Segoe UI", 20, "bold")).pack(side="left", padx=(0, 8))
         ctk.CTkLabel(left_h, text="ezTrack", text_color=C_TEXT, font=("Segoe UI", 20, "bold")).pack(side="left")
+        _upd_status_lbl = ctk.CTkLabel(left_h, text='Checking updates...', font=('Segoe UI', 11), text_color='#9ca3af')
+        _upd_status_lbl.pack(side='left', padx=(8, 4))
+        self.after(700, lambda: ez_updater.check_for_updates_async(self, '1.1', _upd_status_lbl))
 
         ver_pill = ctk.CTkFrame(left_h, fg_color=C_ELEVATED, border_width=1, border_color=C_BORDER_HI, corner_radius=8)
         ver_pill.pack(side="left", padx=(8, 0))
@@ -633,6 +638,32 @@ class EzTrackApp(ctk.CTk):
         sliders = self._card(pady=4)
         sl_inner = ctk.CTkFrame(sliders, fg_color="transparent")
         sl_inner.pack(fill="x", padx=12, pady=7)
+
+        # --- Reflex 2 (FrameWarp) Toggle ---
+        _reflex2_row = ctk.CTkFrame(t_grid, fg_color='transparent')
+        _reflex2_row.grid(row=4, column=0, columnspan=2, sticky='ew', padx=6, pady=(4, 2))
+        _reflex2_var = tk.BooleanVar(value=reflex2_toggle.is_reflex2_enabled())
+        def _on_reflex2_toggle():
+            from tkinter import filedialog, messagebox
+            desired = bool(_reflex2_var.get())
+            ok, msg = reflex2_toggle.set_reflex2_enabled(desired)
+            if not ok and msg == 'NEED_DIR':
+                picked = filedialog.askdirectory(title='Select your Vodka / Larp build folder (containing vodka.exe / larp.exe)')
+                if picked:
+                    reflex2_toggle.save_game_dir(picked)
+                    ok, msg = reflex2_toggle.set_reflex2_enabled(desired, game_dir=picked)
+                else:
+                    msg = 'No build folder selected.'
+            _reflex2_var.set(reflex2_toggle.is_reflex2_enabled())
+            if not ok:
+                messagebox.showwarning('Reflex 2', msg)
+        def _show_reflex2_help():
+            from tkinter import messagebox
+            messagebox.showinfo('Reflex 2', 'Enables experimental FrameWarp camera reprojection at your monitor refresh rate for ultra-low head/eye latency.\n\nClose the game before toggling.')
+        _reflex2_sw = ctk.CTkSwitch(_reflex2_row, text='Reflex 2', variable=_reflex2_var, command=_on_reflex2_toggle, progress_color='#e86f38')
+        _reflex2_sw.pack(side='left')
+        _reflex2_help = ctk.CTkButton(_reflex2_row, text='?', width=22, height=22, corner_radius=11, fg_color='#2b2b2b', hover_color='#3b3b3b', command=_show_reflex2_help)
+        _reflex2_help.pack(side='right')
 
         self.s_hgain = self._slider(
             sl_inner, "Head Speed", 0.3, 2.5, self.cfg["head_gain"],

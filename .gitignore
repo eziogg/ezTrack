@@ -15,4 +15,8 @@ _zip_stage/
 *.zip
 *.task
 eztrack_settings.json
-.vscode/
+.vscode/*.bak_*
+*.old_unused_*
+dist*/
+build*/
+reflex2_config.json
