@@ -14,7 +14,8 @@ echo ============================================================
 echo.
 echo Installs:
 echo   - All ASI plugins + INI configs from .\mods\
-echo   - Reflex 2-style FrameWarp (XPAR Reprojection: ReShade 6.8 + FrameWarp 2.5 + HUD)
+echo   - Reflex 2-style FrameWarp (XPAR) ^& NVIDIA Latewarp (nvngx_latewarp.dll)
+echo   - ReShade 6.8 + FrameWarp 2.5 + HUD + ReShade.ini (OFF by default)
 echo   - Tuned settings.ini (Reflex ON, VSync off, 30 FPS cap unlocked)
 echo.
 powershell -NoProfile -Command "Write-Host 'Choose installation mode:' -ForegroundColor Green; Write-Host '  [1] Automatically search for Vodka / Larp and install' -ForegroundColor Green; Write-Host '  [2] Manually select Vodka / Larp build folder location' -ForegroundColor Green; Write-Host ''; Write-Host 'Enter 1 or 2: ' -ForegroundColor Green -NoNewline"
@@ -143,12 +144,12 @@ echo Installing into build folder: "%BUILD_DIR%"
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set "TSTAMP=%%T"
 set "BAK_DIR=%BUILD_DIR%\_ezTrack_backup_%TSTAMP%"
 set "HAS_OLD=0"
-for %%F in (dxgi.dll ReShade.ini FrameWarp.addon64 FrameWarp.addon64.disabled) do (
+for %%F in (dxgi.dll ReShade.ini FrameWarp.addon64 FrameWarp.addon64.disabled nvngx_latewarp.dll) do (
     if exist "%BUILD_DIR%\%%F" set "HAS_OLD=1"
 )
 if "%HAS_OLD%"=="1" (
     mkdir "%BAK_DIR%" >nul 2>&1
-    for %%F in (dxgi.dll ReShade.ini FrameWarp.addon64 FrameWarp.addon64.disabled) do (
+    for %%F in (dxgi.dll ReShade.ini FrameWarp.addon64 FrameWarp.addon64.disabled nvngx_latewarp.dll) do (
         if exist "%BUILD_DIR%\%%F" copy /y "%BUILD_DIR%\%%F" "%BAK_DIR%\" >nul
     )
 )
@@ -169,7 +170,7 @@ copy /y "%MODS_SRC%\*.ini" "%BUILD_DIR%\mods\" >nul
 echo   [OK] Installed INI configs to "%BUILD_DIR%\mods\"
 :AFTER_INI
 
-:: 2. Install Reflex 2 (ReShade + FrameWarp + Presenter HUD + ReShade.ini)
+:: 2. Install FrameWarp / Reflex 2 (ReShade + FrameWarp + Presenter HUD + nvngx_latewarp.dll + ReShade.ini)
 if not exist "%R2_SRC%\dxgi.dll" goto AFTER_DXGI
 copy /y "%R2_SRC%\dxgi.dll" "%BUILD_DIR%\dxgi.dll" >nul
 echo   [OK] Installed ReShade dxgi.dll
@@ -178,7 +179,7 @@ echo   [OK] Installed ReShade dxgi.dll
 if not exist "%R2_SRC%\FrameWarp.addon64" goto AFTER_ADDON
 if exist "%BUILD_DIR%\FrameWarp.addon64" del /q "%BUILD_DIR%\FrameWarp.addon64" >nul 2>&1
 copy /y "%R2_SRC%\FrameWarp.addon64" "%BUILD_DIR%\FrameWarp.addon64.disabled" >nul
-echo   [OK] Installed Reflex 2-style FrameWarp OFF by default - enable inside ezTrack.exe
+echo   [OK] Installed FrameWarp OFF by default - enable inside ezTrack.exe
 :AFTER_ADDON
 
 if not exist "%R2_SRC%\FrameWarp" goto AFTER_FWDIR
@@ -186,10 +187,16 @@ xcopy /E /I /Y /Q "%R2_SRC%\FrameWarp" "%BUILD_DIR%\FrameWarp" >nul
 echo   [OK] Installed FrameWarp presenter ^& HUD overlay
 :AFTER_FWDIR
 
+if not exist "%R2_SRC%\nvngx_latewarp.dll" goto AFTER_LATEWARP
+copy /y "%R2_SRC%\nvngx_latewarp.dll" "%BUILD_DIR%\nvngx_latewarp.dll" >nul
+if exist "%BUILD_DIR%\FrameWarp" copy /y "%R2_SRC%\nvngx_latewarp.dll" "%BUILD_DIR%\FrameWarp\nvngx_latewarp.dll" >nul
+echo   [OK] Installed NVIDIA nvngx_latewarp.dll
+:AFTER_LATEWARP
+
 if not exist "%R2_SRC%\ReShade.ini" goto AFTER_RESHADE_INI
 copy /y "%R2_SRC%\ReShade.ini" "%BUILD_DIR%\ReShade.ini" >nul
 powershell -NoProfile -Command "$p=$env:BUILD_DIR+'\ReShade.ini'; $c=(Get-Content $p -Raw) -replace '(?m)^IntermediateCachePath=.*$', ('IntermediateCachePath='+$env:TEMP+'\ReShade'); [IO.File]::WriteAllText($p,$c,[Text.UTF8Encoding]::new($false))"
-echo   [OK] Installed ReShade.ini - Reflex 2 tuned settings
+echo   [OK] Installed ReShade.ini
 :AFTER_RESHADE_INI
 
 if not exist "%R2_SRC%\ReShadePreset.ini" goto AFTER_PRESET
@@ -221,9 +228,9 @@ if "%INSTALLED_CFG%"=="0" (
 )
 :AFTER_SETTINGS
 
-:: 4. Link ezTrack.exe Reflex 2 toggle to chosen build folder
+:: 4. Link ezTrack.exe toggles directly to chosen build folder
 powershell -NoProfile -Command "[IO.File]::WriteAllText(($env:SCRIPT_DIR+'\reflex2_config.json'), (@{game_dir=$env:BUILD_DIR}|ConvertTo-Json), [Text.UTF8Encoding]::new($false))"
-echo   [OK] Linked ezTrack.exe Reflex 2 toggle to "%BUILD_DIR%"
+echo   [OK] Linked ezTrack.exe to "%BUILD_DIR%"
 
 if exist "%FOUND_LIST%" del /q "%FOUND_LIST%" >nul 2>&1
 
