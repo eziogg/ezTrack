@@ -642,28 +642,65 @@ class EzTrackApp(ctk.CTk):
         # --- Reflex 2 (FrameWarp) Toggle ---
         _reflex2_row = ctk.CTkFrame(t_grid, fg_color='transparent')
         _reflex2_row.grid(row=4, column=0, columnspan=2, sticky='ew', padx=6, pady=(4, 2))
-        _reflex2_var = tk.BooleanVar(value=reflex2_toggle.is_reflex2_enabled())
-        def _on_reflex2_toggle():
+        _active_fw_mode = reflex2_toggle.get_active_mode()
+        _xpar_var = tk.BooleanVar(value=(_active_fw_mode == 'xpar'))
+        _latewarp_var = tk.BooleanVar(value=(_active_fw_mode == 'latewarp'))
+        def _sync_fw_switches():
+            m = reflex2_toggle.get_active_mode()
+            _xpar_var.set(m == 'xpar')
+            _latewarp_var.set(m == 'latewarp')
+        def _apply_fw_mode(target_mode: str):
             from tkinter import filedialog, messagebox
-            desired = bool(_reflex2_var.get())
-            ok, msg = reflex2_toggle.set_reflex2_enabled(desired)
+            ok, msg = reflex2_toggle.set_mode(target_mode)
+            picked_dir = None
             if not ok and msg == 'NEED_DIR':
-                picked = filedialog.askdirectory(title='Select your Vodka / Larp build folder (containing vodka.exe / larp.exe)')
-                if picked:
-                    reflex2_toggle.save_game_dir(picked)
-                    ok, msg = reflex2_toggle.set_reflex2_enabled(desired, game_dir=picked)
+                picked_dir = filedialog.askdirectory(title='Select your Vodka / Larp build folder (containing vodka.exe / larp.exe)')
+                if picked_dir:
+                    reflex2_toggle.save_game_dir(picked_dir)
+                    ok, msg = reflex2_toggle.set_mode(target_mode, game_dir=picked_dir)
                 else:
                     msg = 'No build folder selected.'
-            _reflex2_var.set(reflex2_toggle.is_reflex2_enabled())
+            if not ok and msg == 'NEED_LATEWARP_DLL':
+                ask = messagebox.askyesno('NVIDIA Reflex 2 (nvngx_latewarp.dll)', 'Real NVIDIA Reflex 2 requires NVIDIA\'s nvngx_latewarp.dll (cannot be bundled in the public download).\n\nDo you want to select nvngx_latewarp.dll from your PC now?\n(Tip: you can get it from THE FINALS on Steam via DepotDownloader -app 2073850)')
+                if ask:
+                    dll_pick = filedialog.askopenfilename(title='Select NVIDIA nvngx_latewarp.dll', filetypes=[('NVIDIA Latewarp DLL', 'nvngx_latewarp.dll'), ('DLL files', '*.dll')])
+                    if dll_pick:
+                        ok, msg = reflex2_toggle.set_mode('latewarp', game_dir=picked_dir, dll_path=dll_pick)
+                    else:
+                        msg = 'No nvngx_latewarp.dll selected.'
+                else:
+                    msg = 'NVIDIA Reflex 2 requires nvngx_latewarp.dll.'
+            _sync_fw_switches()
             if not ok:
-                messagebox.showwarning('Reflex 2', msg)
-        def _show_reflex2_help():
+                messagebox.showwarning('FrameWarp / Reflex 2', msg)
+        def _on_xpar_toggle():
+            _apply_fw_mode('xpar' if _xpar_var.get() else 'none')
+        def _on_latewarp_toggle():
+            _apply_fw_mode('latewarp' if _latewarp_var.get() else 'none')
+        def _show_xpar_help():
             from tkinter import messagebox
-            messagebox.showinfo('Reflex 2', 'Enables experimental FrameWarp camera reprojection at your monitor refresh rate for ultra-low head/eye latency.\n\nClose the game before toggling.')
-        _reflex2_sw = ctk.CTkSwitch(_reflex2_row, text='Reflex 2 (FrameWarp / XPAR)', variable=_reflex2_var, command=_on_reflex2_toggle, progress_color='#e86f38')
-        _reflex2_sw.pack(side='left')
-        _reflex2_help = ctk.CTkButton(_reflex2_row, text='?', width=22, height=22, corner_radius=11, fg_color='#2b2b2b', hover_color='#3b3b3b', command=_show_reflex2_help)
-        _reflex2_help.pack(side='right')
+            messagebox.showinfo('Reflex 2-style FrameWarp (XPAR)', 'Open-source asynchronous reprojection via ReShade.\n\nSupported GPUs: NVIDIA, AMD & Intel (Built-in).\nAdapts to your monitor refresh rate. Best in First-Person; close the game before toggling.')
+        def _show_latewarp_help():
+            from tkinter import messagebox
+            messagebox.showinfo('NVIDIA Reflex 2 (Latewarp)', 'Uses NVIDIA\'s official nvngx_latewarp.dll inside FrameWarp for cleaner inpainting.\n\nSupported GPUs: NVIDIA RTX Only.\nRequires nvngx_latewarp.dll (copy from THE FINALS / Steam). Close the game before toggling.')
+        _xpar_line = ctk.CTkFrame(_reflex2_row, fg_color='transparent')
+        _xpar_line.pack(fill='x', pady=(2, 3))
+        _xpar_left = ctk.CTkFrame(_xpar_line, fg_color='transparent')
+        _xpar_left.pack(side='left', fill='x', expand=True)
+        _xpar_sw = ctk.CTkSwitch(_xpar_left, text='Reflex 2-style FrameWarp (XPAR)', variable=_xpar_var, command=_on_xpar_toggle, progress_color='#e86f38')
+        _xpar_sw.pack(anchor='w')
+        ctk.CTkLabel(_xpar_left, text='Supports: NVIDIA, AMD & Intel GPUs (Built-in)', font=('Segoe UI', 10), text_color='#9ca3af').pack(anchor='w', padx=(46, 0))
+        _xpar_help = ctk.CTkButton(_xpar_line, text='?', width=22, height=22, corner_radius=11, fg_color='#2b2b2b', hover_color='#3b3b3b', command=_show_xpar_help)
+        _xpar_help.pack(side='right', anchor='n', pady=(2, 0))
+        _nv_line = ctk.CTkFrame(_reflex2_row, fg_color='transparent')
+        _nv_line.pack(fill='x', pady=(3, 2))
+        _nv_left = ctk.CTkFrame(_nv_line, fg_color='transparent')
+        _nv_left.pack(side='left', fill='x', expand=True)
+        _nv_sw = ctk.CTkSwitch(_nv_left, text='NVIDIA Reflex 2 (Latewarp)', variable=_latewarp_var, command=_on_latewarp_toggle, progress_color='#e86f38')
+        _nv_sw.pack(anchor='w')
+        ctk.CTkLabel(_nv_left, text='Supports: NVIDIA RTX GPUs Only (Needs nvngx_latewarp.dll)', font=('Segoe UI', 10), text_color='#9ca3af').pack(anchor='w', padx=(46, 0))
+        _reflex2_help = ctk.CTkButton(_nv_line, text='?', width=22, height=22, corner_radius=11, fg_color='#2b2b2b', hover_color='#3b3b3b', command=_show_latewarp_help)
+        _reflex2_help.pack(side='right', anchor='n', pady=(2, 0))
 
         self.s_hgain = self._slider(
             sl_inner, "Head Speed", 0.3, 2.5, self.cfg["head_gain"],
