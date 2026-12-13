@@ -14,7 +14,7 @@ echo ============================================================
 echo.
 echo Installs:
 echo   - All ASI plugins + INI configs from .\mods\
-echo   - Reflex 2 (ReShade 6.8 + FrameWarp 2.5 + HUD + ReShade.ini)
+echo   - Reflex 2-style FrameWarp (XPAR Reprojection: ReShade 6.8 + FrameWarp 2.5 + HUD)
 echo   - Tuned settings.ini (Reflex ON, VSync off, 30 FPS cap unlocked)
 echo.
 powershell -NoProfile -Command "Write-Host 'Choose installation mode:' -ForegroundColor Green; Write-Host '  [1] Automatically search for Vodka / Larp and install' -ForegroundColor Green; Write-Host '  [2] Manually select Vodka / Larp build folder location' -ForegroundColor Green; Write-Host ''; Write-Host 'Enter 1 or 2: ' -ForegroundColor Green -NoNewline"
@@ -178,7 +178,7 @@ echo   [OK] Installed ReShade dxgi.dll
 if not exist "%R2_SRC%\FrameWarp.addon64" goto AFTER_ADDON
 if exist "%BUILD_DIR%\FrameWarp.addon64" del /q "%BUILD_DIR%\FrameWarp.addon64" >nul 2>&1
 copy /y "%R2_SRC%\FrameWarp.addon64" "%BUILD_DIR%\FrameWarp.addon64.disabled" >nul
-echo   [OK] Installed Reflex 2 OFF by default - enable inside ezTrack.exe
+echo   [OK] Installed Reflex 2-style FrameWarp OFF by default - enable inside ezTrack.exe
 :AFTER_ADDON
 
 if not exist "%R2_SRC%\FrameWarp" goto AFTER_FWDIR

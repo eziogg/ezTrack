@@ -660,7 +660,7 @@ class EzTrackApp(ctk.CTk):
         def _show_reflex2_help():
             from tkinter import messagebox
             messagebox.showinfo('Reflex 2', 'Enables experimental FrameWarp camera reprojection at your monitor refresh rate for ultra-low head/eye latency.\n\nClose the game before toggling.')
-        _reflex2_sw = ctk.CTkSwitch(_reflex2_row, text='Reflex 2', variable=_reflex2_var, command=_on_reflex2_toggle, progress_color='#e86f38')
+        _reflex2_sw = ctk.CTkSwitch(_reflex2_row, text='Reflex 2 (FrameWarp / XPAR)', variable=_reflex2_var, command=_on_reflex2_toggle, progress_color='#e86f38')
         _reflex2_sw.pack(side='left')
         _reflex2_help = ctk.CTkButton(_reflex2_row, text='?', width=22, height=22, corner_radius=11, fg_color='#2b2b2b', hover_color='#3b3b3b', command=_show_reflex2_help)
         _reflex2_help.pack(side='right')
