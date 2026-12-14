@@ -1,4 +1,4 @@
-# ezTrack (v1.0 Beta)
+# ezTrack
 
 Free, low-latency **webcam head + eye tracking** for Larp, Vodka, and compatible builds — no TrackIR hardware/software, no OpenTrack, and no Python install required for end users.
 
